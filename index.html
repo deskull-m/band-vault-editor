@@ -112,7 +112,6 @@
         #tiles {
             background: #1a1a1a;
             border-radius: 0.375rem;
-            touch-action: manipulation;
         }
 
         /* モーダルのレスポンシブ対応 */
@@ -147,10 +146,6 @@
         }
     </style>
 
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/konva/8.3.9/konva.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
@@ -161,7 +156,7 @@
 
 <body class="bg-dark text-light">
     <!-- App Header - Fixed Top Right -->
-    <div id="version"></div>
+    <div id="version"><pre>*band Vault Editor by Deskull. Ver.0.0.3</pre></div>
 
     <!-- Main Container -->
     <div class="container-fluid pt-2">
@@ -192,12 +187,12 @@
                                 <div class="col-3">
                                     <label class="form-label small">幅</label>
                                     <input type="number" class="form-control form-control-sm" id="vault-width"
-                                        name="vault-width" min="3" max="240" value="14">
+                                        name="vault-width" min="3" max="1000" value="14">
                                 </div>
                                 <div class="col-3">
                                     <label class="form-label small">高さ</label>
                                     <input type="number" class="form-control form-control-sm" id="vault-height"
-                                        name="vault-height" min="3" max="240" value="14">
+                                        name="vault-height" min="3" max="1000" value="14">
                                 </div>
                             </div>
                             <div class="row g-1">
@@ -328,7 +323,52 @@
                         <!-- Slide Keys Controls -->
                         <div class="mb-3">
                             <h6 class="text-warning mb-2">操作</h6>
-                            <div id="slide_keys"></div>
+                            <div id="slide_keys" class="d-flex flex-wrap gap-1">
+                                <div class="btn-group" role="group" aria-label="スライド操作">
+                                    <button class="btn btn-dark btn-sm" onclick="SlideUp()" title="上にスライド">
+                                        <i class="bi bi-arrow-up text-primary"></i>
+                                    </button>
+                                    <button class="btn btn-dark btn-sm" onclick="SlideDown()" title="下にスライド">
+                                        <i class="bi bi-arrow-down text-primary"></i>
+                                    </button>
+                                    <button class="btn btn-dark btn-sm" onclick="SlideLeft()" title="左にスライド">
+                                        <i class="bi bi-arrow-left text-primary"></i>
+                                    </button>
+                                    <button class="btn btn-dark btn-sm" onclick="SlideRight()" title="右にスライド">
+                                        <i class="bi bi-arrow-right text-primary"></i>
+                                    </button>
+                                </div>
+                                <div class="btn-group" role="group" aria-label="回転操作">
+                                    <button class="btn btn-dark btn-sm" onclick="RotateLeft()" title="左回転">
+                                        <i class="bi bi-arrow-counterclockwise text-success"></i>
+                                    </button>
+                                    <button class="btn btn-dark btn-sm" onclick="RotateRight()" title="右回転">
+                                        <i class="bi bi-arrow-clockwise text-success"></i>
+                                    </button>
+                                </div>
+                                <div class="btn-group" role="group" aria-label="反転操作">
+                                    <button class="btn btn-dark btn-sm" onclick="ReverseGridLeftRight()" title="左右反転">
+                                        <i class="bi bi-arrow-left-right text-warning"></i>
+                                    </button>
+                                    <button class="btn btn-dark btn-sm" onclick="ReverseGridUpDown()" title="上下反転">
+                                        <i class="bi bi-arrow-down-up text-warning"></i>
+                                    </button>
+                                </div>
+                                <button class="btn btn-dark btn-sm" onclick="CoatingOutsideVault()" title="外周に%を配置">
+                                    <i class="bi bi-percent text-info"></i>
+                                </button>
+                                <div class="btn-group" role="group" aria-label="ミラー操作">
+                                    <button class="btn btn-dark btn-sm" onclick="MirrorGridLeftToRight()" title="左から右へミラー">
+                                        <i class="bi bi-chevron-double-right text-light"></i>
+                                    </button>
+                                    <button class="btn btn-dark btn-sm" onclick="MirrorGridTopToBottom()" title="上から下へミラー">
+                                        <i class="bi bi-chevron-double-down text-light"></i>
+                                    </button>
+                                    <button class="btn btn-dark btn-sm" onclick="MirrorGridDiagonal()" title="対角線ミラー">
+                                        <i class="bi bi-slash-lg text-light"></i>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Tile Size -->
@@ -345,14 +385,32 @@
             <!-- Center - Canvas Area -->
             <div class="col-lg-6 col-md-8 col-12 order-1 order-md-2">
                 <div class="card bg-secondary card-container">
-                    <div class="card-header">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <h5 class="card-title mb-0">
                             <i class="bi bi-grid-3x3"></i> マップエディタ
                         </h5>
+                        <span id="cursor-pos" class="small ms-auto"></span>
+                        <div class="btn-group" role="group" aria-label="表示倍率">
+                            <button class="btn btn-dark btn-sm" onclick="zoomBy(-1)" title="縮小 (Ctrl+ホイール)">
+                                <i class="bi bi-zoom-out"></i>
+                            </button>
+                            <button class="btn btn-dark btn-sm" onclick="zoomBy(1)" title="拡大 (Ctrl+ホイール)">
+                                <i class="bi bi-zoom-in"></i>
+                            </button>
+                            <button class="btn btn-dark btn-sm" onclick="fitMapToView()" title="マップ全体を表示">
+                                <i class="bi bi-arrows-fullscreen"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="card-body p-2">
                         <div id="mappings" class="w-100">
                             <div id="tiles" class="overflow-auto border border-light rounded" style="max-height: 70vh;">
+                                <div id="tiles-space">
+                                    <div id="tiles-view">
+                                        <canvas id="tiles-base"></canvas>
+                                        <canvas id="tiles-overlay"></canvas>
+                                    </div>
+                                </div>
                             </div>
                             <div id="parse-error" class="mt-2"></div>
                         </div>
@@ -372,7 +430,7 @@
                         </button>
                     </div>
                     <div class="card-body p-2">
-                        <textarea id="v_info" class="form-control h-100"
+                        <textarea id="v_info" class="form-control h-100" wrap="off" spellcheck="false"
                             style="min-height: 400px; font-family: monospace; font-size: 12px;"></textarea>
                     </div>
                 </div>
@@ -466,1388 +524,33 @@
         </div>
     </div>
 
-    <script>
-        function copyToClipboard() {
-            var copyText = document.getElementById("v_info");
-            copyText.select();
-            copyText.setSelectionRange(0, 99999);
-            document.execCommand("copy");
-        }
-    </script>
+    <script src="map-editor.js"></script>
 
     <script>
-        const VOID_TILE_COLOR = '#202020';
-        const NORMAL_TILE_COLOR = '#000000';
-        var touchmode = 'ontouchend' in document;
-
         // 地形定義データ
         let terrainDefinitions = [];
         let monsterDefinitions = []; // モンスター定義データ
-        let customTerrains = {}; // カスタム地形の保存用
-
-        // アンドゥ/リドゥ用の状態管理
-        let undoStack = [];
-        let redoStack = [];
-        const MAX_UNDO_STEPS = 50; // 最大アンドゥ回数
-
-        function update_texts() {
-            // console.log('update_texts() が呼ばれました'); // デバッグ用
-            let texts = document.getElementById('v_info');
-            if (!texts) {
-                console.error('v_info要素が見つかりません');
-                return;
-            }
-            
-            texts.value = `N:${mapID}:${mapName}\r\n`;
-            texts.value += `X:${mapType}:8:${mapHeight}:${mapWidth}\r\n`;
-
-            // カスタム地形定義を出力
-            for (let symbol in customTerrains) {
-                const terrain = customTerrains[symbol];
-                let line = `F:${symbol}:${terrain.actual}:${terrain.visual}`;
-
-                // モンスターが設定されている場合は:MONSTER_IDを追加
-                if (terrain.monster) {
-                    line += `:MONSTER_${terrain.monster}`;
-                }
-
-                texts.value += line + '\r\n';
-            }
-
-            for (let j = 0; j < mapHeight; j++) {
-                texts.value += 'D:';
-                for (let i = 0; i < mapWidth; i++) {
-                    texts.value += grid[i][j];
-                }
-                texts.value += '\r\n';
-            }
-            // console.log('テキストデータ更新完了:', texts.value.length, 'characters'); // デバッグ用
-        }
-
-        // 現在の状態を保存する関数
-        function saveState() {
-            const state = {
-                grid: grid.map(row => [...row]), // ディープコピー
-                mapWidth: mapWidth,
-                mapHeight: mapHeight,
-                mapName: mapName,
-                mapID: mapID,
-                mapType: mapType,
-                customTerrains: JSON.parse(JSON.stringify(customTerrains)) // ディープコピー
-            };
-
-            undoStack.push(state);
-
-            // スタックサイズを制限
-            if (undoStack.length > MAX_UNDO_STEPS) {
-                undoStack.shift();
-            }
-
-            // 新しい操作が行われたのでリドゥスタックをクリア
-            redoStack = [];
-        }
-
-        // 状態を復元する関数
-        function restoreState(state) {
-            grid = state.grid.map(row => [...row]); // ディープコピー
-            mapWidth = state.mapWidth;
-            mapHeight = state.mapHeight;
-            mapName = state.mapName;
-            mapID = state.mapID;
-            mapType = state.mapType;
-            customTerrains = JSON.parse(JSON.stringify(state.customTerrains)); // ディープコピー
-
-            // UI要素を更新
-            document.getElementById('vault-width').value = mapWidth;
-            document.getElementById('vault-height').value = mapHeight;
-            document.getElementById('vault-name').value = mapName;
-            document.getElementById('vault-id').value = mapID;
-            document.getElementById('vault-type').value = mapType;
-
-            // カスタム地形のセレクトボックスを再構築
-            rebuildCustomTerrainOptions();
-
-            // グリッドとテキストを更新
-            drawGrid();
-            update_texts();
-        }
+        let monsterLoading = null; // モンスター定義データの読み込み状態
 
         // カスタム地形のセレクトボックスを再構築する関数
         function rebuildCustomTerrainOptions() {
             const gridTypeSelect = document.getElementById('grid_type');
 
             // 既存のカスタム地形オプションを削除
-            const options = Array.from(gridTypeSelect.options);
-            options.forEach(option => {
-                // デフォルトの地形以外（カスタム地形）を削除
-                if (!isDefaultTerrain(option.value)) {
-                    gridTypeSelect.removeChild(option);
-                }
-            });
+            gridTypeSelect.querySelectorAll('option[data-custom]').forEach(option => option.remove());
 
             // カスタム地形を再追加
             for (let symbol in customTerrains) {
                 addSymbolToMainSelect(symbol);
             }
-        }
 
-        // デフォルト地形かどうかを判定する関数
-        function isDefaultTerrain(symbol) {
-            const defaultSymbols = ['.', ' ', '%', '#', '$', 'X', 'Y', '*', '+', '-', "'", '^', '&', '@', '9', '8', ',', ':', '[', '~', '=', 'v', 'w', 'f', 'F', 'g', 'G', 'h', 'H', 'i', 'I'];
-            return defaultSymbols.includes(symbol);
-        }
-
-        // アンドゥ機能
-        function undo() {
-            if (undoStack.length === 0) {
-                showToast('アンドゥできる操作がありません', 'info');
-                return;
-            }
-
-            // 現在の状態をリドゥスタックに保存
-            const currentState = {
-                grid: grid.map(row => [...row]),
-                mapWidth: mapWidth,
-                mapHeight: mapHeight,
-                mapName: mapName,
-                mapID: mapID,
-                mapType: mapType,
-                customTerrains: JSON.parse(JSON.stringify(customTerrains))
-            };
-            redoStack.push(currentState);
-
-            // 前の状態を復元
-            const previousState = undoStack.pop();
-            restoreState(previousState);
-
-        }
-
-        // リドゥ機能
-        function redo() {
-            if (redoStack.length === 0) {
-                showToast('リドゥできる操作がありません', 'info');
-                return;
-            }
-
-            // 現在の状態をアンドゥスタックに保存
-            const currentState = {
-                grid: grid.map(row => [...row]),
-                mapWidth: mapWidth,
-                mapHeight: mapHeight,
-                mapName: mapName,
-                mapID: mapID,
-                mapType: mapType,
-                customTerrains: JSON.parse(JSON.stringify(customTerrains))
-            };
-            undoStack.push(currentState);
-
-            // 次の状態を復元
-            const nextState = redoStack.pop();
-            restoreState(nextState);
-        }
-
-        // フラッドフィルモードの状態管理
-        let isFloodFillMode = false;
-        let isRectangleMode = false;
-        let isFilledRectangleMode = false;
-        let isCircleMode = false;
-        let isFilledCircleMode = false;
-
-        // 矩形描画用の変数
-        let isDrawingRectangle = false;
-        let rectangleStartX = -1;
-        let rectangleStartY = -1;
-        let rectangleEndX = -1;
-        let rectangleEndY = -1;
-        let previewRectangle = null;
-
-        // 円形描画用の変数
-        let isDrawingCircle = false;
-        let circleStartX = -1;
-        let circleStartY = -1;
-        let circleEndX = -1;
-        let circleEndY = -1;
-        let previewCircle = null;
-
-        // Konvaのグローバル変数
-        let globalStage = null;
-        let globalLayer = null;
-
-        // 描画モードの設定（ラジオボタン用）
-        function setDrawingMode() {
-            const normalMode = document.getElementById('normalMode');
-            const floodFillMode = document.getElementById('floodFillMode');
-            const rectangleMode = document.getElementById('rectangleMode');
-            const filledRectangleMode = document.getElementById('filledRectangleMode');
-            const circleMode = document.getElementById('circleMode');
-            const filledCircleMode = document.getElementById('filledCircleMode');
-
-            // プレビューをクリア
-            clearPreview();
-
-            // 矩形描画状態をリセット
-            isDrawingRectangle = false;
-            rectangleStartX = -1;
-            rectangleStartY = -1;
-            rectangleEndX = -1;
-            rectangleEndY = -1;
-
-            // 円形描画状態をリセット
-            isDrawingCircle = false;
-            circleStartX = -1;
-            circleStartY = -1;
-            circleEndX = -1;
-            circleEndY = -1;
-
-            // 全てのモードをリセット
-            isFloodFillMode = false;
-            isRectangleMode = false;
-            isFilledRectangleMode = false;
-            isCircleMode = false;
-            isFilledCircleMode = false;
-
-            // 選択されたモードを有効にする
-            if (floodFillMode.checked) {
-                isFloodFillMode = true;
-            } else if (rectangleMode.checked) {
-                isRectangleMode = true;
-            } else if (filledRectangleMode.checked) {
-                isFilledRectangleMode = true;
-            } else if (circleMode.checked) {
-                isCircleMode = true;
-            } else if (filledCircleMode.checked) {
-                isFilledCircleMode = true;
+            // 選択中の地形を維持する（なくなっていたらデフォルトに戻す）
+            gridTypeSelect.value = currentTerrain;
+            if (gridTypeSelect.selectedIndex === -1) {
+                currentTerrain = '.';
+                gridTypeSelect.value = currentTerrain;
             }
         }
-
-        // 旧関数（後方互換性のため残す）
-        function toggleFloodFillMode() {
-            const normalMode = document.getElementById('normalMode');
-            const floodFillMode = document.getElementById('floodFillMode');
-
-            if (isFloodFillMode) {
-                normalMode.checked = true;
-            } else {
-                floodFillMode.checked = true;
-            }
-            setDrawingMode();
-        }
-        let mouseDown = false
-        let currentTerrain = ".";
-
-        if (touchmode) {
-            document.body.ontouchstart = function () {
-                mouseDown = true;
-            }
-            document.body.ontouchend = function () {
-                mouseDown = false;
-            }
-        }
-        else {
-            document.body.onmousedown = function () {
-                mouseDown = true;
-            }
-            document.body.onmouseup = function () {
-                mouseDown = false;
-            }
-        }
-
-
-        document.getElementById('grid_type').onchange = function () {
-            currentTerrain = this.value;
-        }
-
-        // 矩形描画関数（最適化版）
-        function drawRectangle() {
-            if (rectangleStartX === -1 || rectangleStartY === -1) return;
-
-            // プレビューをクリア
-            clearPreview();
-
-            saveState();
-
-            const minX = Math.min(rectangleStartX, rectangleEndX);
-            const maxX = Math.max(rectangleStartX, rectangleEndX);
-            const minY = Math.min(rectangleStartY, rectangleEndY);
-            const maxY = Math.max(rectangleStartY, rectangleEndY);
-
-            const changedCells = [];
-
-            if (isFilledRectangleMode) {
-                // 塗りつぶし矩形
-                for (let x = minX; x <= maxX; x++) {
-                    for (let y = minY; y <= maxY; y++) {
-                        if (x < mapWidth && y < mapHeight) {
-                            grid[x][y] = currentTerrain;
-                            changedCells.push([x, y]);
-                        }
-                    }
-                }
-            } else {
-                // 矩形の枠線のみ
-                for (let x = minX; x <= maxX; x++) {
-                    if (x < mapWidth) {
-                        if (minY < mapHeight) {
-                            grid[x][minY] = currentTerrain;
-                            changedCells.push([x, minY]);
-                        }
-                        if (maxY < mapHeight) {
-                            grid[x][maxY] = currentTerrain;
-                            changedCells.push([x, maxY]);
-                        }
-                    }
-                }
-                for (let y = minY; y <= maxY; y++) {
-                    if (y < mapHeight) {
-                        if (minX < mapWidth) {
-                            grid[minX][y] = currentTerrain;
-                            changedCells.push([minX, y]);
-                        }
-                        if (maxX < mapWidth) {
-                            grid[maxX][y] = currentTerrain;
-                            changedCells.push([maxX, y]);
-                        }
-                    }
-                }
-            }
-
-            // 変更されたセルをバッチ更新
-            changedCells.forEach(([x, y]) => {
-                if (konva_rects && konva_rects[x] && konva_rects[x][y]) {
-                    konva_rects[x][y].fill(currentTerrain === " " ? VOID_TILE_COLOR : NORMAL_TILE_COLOR);
-                }
-                if (konva_text && konva_text[x] && konva_text[x][y]) {
-                    konva_text[x][y].text(currentTerrain);
-                }
-            });
-
-            scheduleLayerDraw();
-            scheduleTextUpdate();
-        }
-
-        // 円形・楕円描画関数（最適化版）
-        function drawCircle() {
-            if (circleStartX === -1 || circleStartY === -1) return;
-
-            // プレビューをクリア
-            clearPreview();
-
-            saveState();
-
-            const centerX = circleStartX;
-            const centerY = circleStartY;
-            const radiusX = Math.abs(circleEndX - circleStartX);
-            const radiusY = Math.abs(circleEndY - circleStartY);
-
-            let points = [];
-            let shapeType = '';
-
-            if (isFilledCircleMode) {
-                // 塗りつぶし円形・楕円
-                points = getFilledEllipsePoints(centerX, centerY, radiusX, radiusY);
-                shapeType = radiusX === radiusY ? '円形' : '楕円';
-            } else {
-                // 円形・楕円の枠線のみ
-                points = getEllipsePoints(centerX, centerY, radiusX, radiusY);
-                shapeType = radiusX === radiusY ? '円形' : '楕円';
-            }
-
-            // バッチ更新
-            points.forEach(([x, y]) => {
-                if (x >= 0 && x < mapWidth && y >= 0 && y < mapHeight) {
-                    grid[x][y] = currentTerrain;
-                    if (konva_rects && konva_rects[x] && konva_rects[x][y]) {
-                        konva_rects[x][y].fill(currentTerrain === " " ? VOID_TILE_COLOR : NORMAL_TILE_COLOR);
-                    }
-                    if (konva_text && konva_text[x] && konva_text[x][y]) {
-                        konva_text[x][y].text(currentTerrain);
-                    }
-                }
-            });
-
-            scheduleLayerDraw();
-            scheduleTextUpdate();
-        }
-
-        // 楕円周上の点を取得する関数（修正ミッドポイント楕円アルゴリズム）
-        function getEllipsePoints(centerX, centerY, radiusX, radiusY) {
-            const points = [];
-
-            // 円の場合は従来のアルゴリズムを使用
-            if (radiusX === radiusY) {
-                return getCirclePoints(centerX, centerY, radiusX);
-            }
-
-            // 楕円の場合
-            if (radiusX === 0 && radiusY === 0) {
-                points.push([centerX, centerY]);
-                return points;
-            }
-
-            if (radiusX === 0) {
-                // 垂直線
-                for (let y = -radiusY; y <= radiusY; y++) {
-                    points.push([centerX, centerY + y]);
-                }
-                return points;
-            }
-
-            if (radiusY === 0) {
-                // 水平線
-                for (let x = -radiusX; x <= radiusX; x++) {
-                    points.push([centerX + x, centerY]);
-                }
-                return points;
-            }
-
-            // 楕円アルゴリズム（領域1）
-            let x = 0;
-            let y = radiusY;
-            let dx = 2 * radiusY * radiusY * x;
-            let dy = 2 * radiusX * radiusX * y;
-            let err = radiusY * radiusY - radiusX * radiusX * radiusY + radiusX * radiusX / 4;
-
-            while (dx < dy) {
-                // 4象限の点を追加
-                points.push([centerX + x, centerY + y]);
-                points.push([centerX - x, centerY + y]);
-                points.push([centerX + x, centerY - y]);
-                points.push([centerX - x, centerY - y]);
-
-                if (err < 0) {
-                    x++;
-                    dx += 2 * radiusY * radiusY;
-                    err += dx + radiusY * radiusY;
-                } else {
-                    x++;
-                    y--;
-                    dx += 2 * radiusY * radiusY;
-                    dy -= 2 * radiusX * radiusX;
-                    err += dx - dy + radiusY * radiusY;
-                }
-            }
-
-            // 楕円アルゴリズム（領域2）
-            err = radiusY * radiusY * (x + 0.5) * (x + 0.5) + radiusX * radiusX * (y - 1) * (y - 1) - radiusX * radiusX * radiusY * radiusY;
-
-            while (y >= 0) {
-                // 4象限の点を追加
-                points.push([centerX + x, centerY + y]);
-                points.push([centerX - x, centerY + y]);
-                points.push([centerX + x, centerY - y]);
-                points.push([centerX - x, centerY - y]);
-
-                if (err > 0) {
-                    y--;
-                    dy -= 2 * radiusX * radiusX;
-                    err += radiusX * radiusX - dy;
-                } else {
-                    y--;
-                    x++;
-                    dx += 2 * radiusY * radiusY;
-                    dy -= 2 * radiusX * radiusX;
-                    err += dx - dy + radiusX * radiusX;
-                }
-            }
-
-            // 重複を除去
-            const uniquePoints = [];
-            const pointSet = new Set();
-            points.forEach(([x, y]) => {
-                const key = `${x},${y}`;
-                if (!pointSet.has(key)) {
-                    pointSet.add(key);
-                    uniquePoints.push([x, y]);
-                }
-            });
-
-            return uniquePoints;
-        }
-
-        // 円周上の点を取得する関数（ブレゼンハムの円描画アルゴリズム）
-        function getCirclePoints(centerX, centerY, radius) {
-            const points = [];
-            if (radius === 0) {
-                points.push([centerX, centerY]);
-                return points;
-            }
-
-            let x = 0;
-            let y = radius;
-            let d = 3 - 2 * radius;
-
-            while (x <= y) {
-                // 8方向の対称点を追加
-                points.push([centerX + x, centerY + y]);
-                points.push([centerX - x, centerY + y]);
-                points.push([centerX + x, centerY - y]);
-                points.push([centerX - x, centerY - y]);
-                points.push([centerX + y, centerY + x]);
-                points.push([centerX - y, centerY + x]);
-                points.push([centerX + y, centerY - x]);
-                points.push([centerX - y, centerY - x]);
-
-                if (d < 0) {
-                    d = d + 4 * x + 6;
-                } else {
-                    d = d + 4 * (x - y) + 10;
-                    y--;
-                }
-                x++;
-            }
-
-            // 重複を除去
-            const uniquePoints = [];
-            const pointSet = new Set();
-            points.forEach(([x, y]) => {
-                const key = `${x},${y}`;
-                if (!pointSet.has(key)) {
-                    pointSet.add(key);
-                    uniquePoints.push([x, y]);
-                }
-            });
-
-            return uniquePoints;
-        }
-
-        // 塗りつぶし楕円の点を取得する関数
-        function getFilledEllipsePoints(centerX, centerY, radiusX, radiusY) {
-            const points = [];
-
-            // 円の場合は従来のアルゴリズムを使用
-            if (radiusX === radiusY) {
-                return getFilledCirclePoints(centerX, centerY, radiusX);
-            }
-
-            // 楕円の内部を塗りつぶし
-            for (let x = centerX - radiusX; x <= centerX + radiusX; x++) {
-                for (let y = centerY - radiusY; y <= centerY + radiusY; y++) {
-                    // 楕円の方程式: (x-h)^2/a^2 + (y-k)^2/b^2 <= 1
-                    const normalizedX = (x - centerX);
-                    const normalizedY = (y - centerY);
-
-                    if (radiusX === 0 && radiusY === 0) {
-                        if (x === centerX && y === centerY) {
-                            points.push([x, y]);
-                        }
-                    } else if (radiusX === 0) {
-                        if (x === centerX && Math.abs(normalizedY) <= radiusY) {
-                            points.push([x, y]);
-                        }
-                    } else if (radiusY === 0) {
-                        if (y === centerY && Math.abs(normalizedX) <= radiusX) {
-                            points.push([x, y]);
-                        }
-                    } else {
-                        const ellipseValue = (normalizedX * normalizedX) / (radiusX * radiusX) +
-                            (normalizedY * normalizedY) / (radiusY * radiusY);
-                        if (ellipseValue <= 1.0) {
-                            points.push([x, y]);
-                        }
-                    }
-                }
-            }
-
-            return points;
-        }
-
-        // 塗りつぶし円形の点を取得する関数
-        function getFilledCirclePoints(centerX, centerY, radius) {
-            const points = [];
-
-            for (let x = centerX - radius; x <= centerX + radius; x++) {
-                for (let y = centerY - radius; y <= centerY + radius; y++) {
-                    const distance = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
-                    if (distance <= radius) {
-                        points.push([x, y]);
-                    }
-                }
-            }
-
-            return points;
-        }
-
-        // プレビュー矩形を描画する関数
-        function drawPreviewRectangle() {
-            if (rectangleStartX === -1 || rectangleStartY === -1 || !globalStage || !globalLayer) return;
-
-            const minX = Math.min(rectangleStartX, rectangleEndX);
-            const maxX = Math.max(rectangleStartX, rectangleEndX);
-            const minY = Math.min(rectangleStartY, rectangleEndY);
-            const maxY = Math.max(rectangleStartY, rectangleEndY);
-
-            // 既存のプレビュー要素を削除
-            const existingPreview = globalLayer.findOne('.preview-rectangle');
-            if (existingPreview) {
-                existingPreview.destroy();
-            }
-
-            // プレビューグループを作成
-            const previewGroup = new Konva.Group({
-                name: 'preview-rectangle'
-            });
-
-            // 範囲内の各セルを色反転で表示
-            for (let x = minX; x <= maxX; x++) {
-                for (let y = minY; y <= maxY; y++) {
-                    if (x < mapWidth && y < mapHeight) {
-                        // 色反転エフェクト用の矩形
-                        const invertRect = new Konva.Rect({
-                            x: x * gridSize,
-                            y: y * gridSize,
-                            width: gridSize,
-                            height: gridSize,
-                            fill: '#ffffff',
-                            opacity: 0.4,
-                            globalCompositeOperation: 'difference'
-                        });
-                        previewGroup.add(invertRect);
-
-                        // 塗りつぶしモードの場合は追加の色付けエフェクト
-                        if (isFilledRectangleMode) {
-                            const fillPreview = new Konva.Rect({
-                                x: x * gridSize,
-                                y: y * gridSize,
-                                width: gridSize,
-                                height: gridSize,
-                                fill: '#ffff00', // 黄色でプレビュー
-                                opacity: 0.3
-                            });
-                            previewGroup.add(fillPreview);
-                        }
-
-                        // 境界線の描画
-                        const shouldDrawBorder =
-                            (isFilledRectangleMode) ||
-                            (x === minX || x === maxX || y === minY || y === maxY);
-
-                        if (shouldDrawBorder) {
-                            const borderRect = new Konva.Rect({
-                                x: x * gridSize,
-                                y: y * gridSize,
-                                width: gridSize,
-                                height: gridSize,
-                                stroke: isFilledRectangleMode ? '#ff6600' : '#ff0000', // 塗りつぶしはオレンジ、枠線は赤
-                                strokeWidth: 2,
-                                fill: 'transparent'
-                            });
-                            previewGroup.add(borderRect);
-                        }
-                    }
-                }
-            }
-
-            // 点線の外枠を追加（塗りつぶしモードは太い線）
-            const dashedBorder = new Konva.Rect({
-                x: minX * gridSize - 1,
-                y: minY * gridSize - 1,
-                width: (maxX - minX + 1) * gridSize + 2,
-                height: (maxY - minY + 1) * gridSize + 2,
-                stroke: isFilledRectangleMode ? '#ff6600' : '#ff4444', // 塗りつぶしはオレンジ、枠線は赤
-                strokeWidth: isFilledRectangleMode ? 4 : 3, // 塗りつぶしは太い線
-                dash: isFilledRectangleMode ? [6, 3] : [8, 4], // 塗りつぶしは短い点線
-                fill: 'transparent'
-            });
-            previewGroup.add(dashedBorder);
-
-            // プレビューをレイヤーに追加
-            globalLayer.add(previewGroup);
-            globalLayer.draw();
-        }
-
-        // プレビュー円形・楕円を描画する関数
-        function drawPreviewCircle() {
-            if (circleStartX === -1 || circleStartY === -1 || !globalStage || !globalLayer) return;
-
-            const centerX = circleStartX;
-            const centerY = circleStartY;
-            const radiusX = Math.abs(circleEndX - circleStartX);
-            const radiusY = Math.abs(circleEndY - circleStartY);
-
-            // 既存のプレビュー要素を削除
-            const existingPreview = globalLayer.findOne('.preview-circle');
-            if (existingPreview) {
-                existingPreview.destroy();
-            }
-
-            // プレビューグループを作成
-            const previewGroup = new Konva.Group({
-                name: 'preview-circle'
-            });
-
-            // 円形・楕円の点を取得
-            const points = isFilledCircleMode ?
-                getFilledEllipsePoints(centerX, centerY, radiusX, radiusY) :
-                getEllipsePoints(centerX, centerY, radiusX, radiusY);
-
-            // 各点を色反転で表示
-            points.forEach(([x, y]) => {
-                if (x >= 0 && x < mapWidth && y >= 0 && y < mapHeight) {
-                    // 色反転エフェクト用の矩形
-                    const invertRect = new Konva.Rect({
-                        x: x * gridSize,
-                        y: y * gridSize,
-                        width: gridSize,
-                        height: gridSize,
-                        fill: '#ffffff',
-                        opacity: 0.4,
-                        globalCompositeOperation: 'difference'
-                    });
-                    previewGroup.add(invertRect);
-
-                    // 塗りつぶしモードの場合は追加の色付けエフェクト
-                    if (isFilledCircleMode) {
-                        const fillPreview = new Konva.Rect({
-                            x: x * gridSize,
-                            y: y * gridSize,
-                            width: gridSize,
-                            height: gridSize,
-                            fill: '#00ff00', // 緑色でプレビュー
-                            opacity: 0.3
-                        });
-                        previewGroup.add(fillPreview);
-                    }
-
-                    // 境界線の描画
-                    const borderRect = new Konva.Rect({
-                        x: x * gridSize,
-                        y: y * gridSize,
-                        width: gridSize,
-                        height: gridSize,
-                        stroke: isFilledCircleMode ? '#00aa00' : '#0000ff', // 塗りつぶしは緑、枠線は青
-                        strokeWidth: 2,
-                        fill: 'transparent'
-                    });
-                    previewGroup.add(borderRect);
-                }
-            });
-
-            // 楕円の外枠を追加
-            if (radiusX === radiusY) {
-                // 円の場合
-                const circleOutline = new Konva.Circle({
-                    x: centerX * gridSize + gridSize / 2,
-                    y: centerY * gridSize + gridSize / 2,
-                    radius: radiusX * gridSize + gridSize / 2,
-                    stroke: isFilledCircleMode ? '#00aa00' : '#4444ff',
-                    strokeWidth: isFilledCircleMode ? 4 : 3,
-                    dash: isFilledCircleMode ? [6, 3] : [8, 4],
-                    fill: 'transparent'
-                });
-                previewGroup.add(circleOutline);
-            } else {
-                // 楕円の場合
-                const ellipseOutline = new Konva.Ellipse({
-                    x: centerX * gridSize + gridSize / 2,
-                    y: centerY * gridSize + gridSize / 2,
-                    radiusX: radiusX * gridSize + gridSize / 2,
-                    radiusY: radiusY * gridSize + gridSize / 2,
-                    stroke: isFilledCircleMode ? '#00aa00' : '#4444ff',
-                    strokeWidth: isFilledCircleMode ? 4 : 3,
-                    dash: isFilledCircleMode ? [6, 3] : [8, 4],
-                    fill: 'transparent'
-                });
-                previewGroup.add(ellipseOutline);
-            }
-
-            // プレビューをレイヤーに追加
-            globalLayer.add(previewGroup);
-            globalLayer.draw();
-        }
-
-        // プレビューをクリアする関数
-        function clearPreview() {
-            if (!globalLayer) return;
-
-            // 矩形プレビュー要素を削除
-            const existingRectPreview = globalLayer.findOne('.preview-rectangle');
-            if (existingRectPreview) {
-                existingRectPreview.destroy();
-            }
-
-            // 円形プレビュー要素を削除
-            const existingCirclePreview = globalLayer.findOne('.preview-circle');
-            if (existingCirclePreview) {
-                existingCirclePreview.destroy();
-            }
-
-            globalLayer.draw();
-        }
-
-        // グリッドサイズとマップサイズ
-        let gridSize = 24; // タイルサイズ
-
-        // パフォーマンスモニター
-        let performanceStats = {
-            lastFrameTime: 0,
-            avgFrameTime: 0,
-            frameCount: 0
-        };
-
-        function updatePerformanceStats() {
-            const now = performance.now();
-            const frameTime = now - performanceStats.lastFrameTime;
-            
-            if (performanceStats.lastFrameTime > 0) {
-                performanceStats.avgFrameTime = 
-                    (performanceStats.avgFrameTime * performanceStats.frameCount + frameTime) / 
-                    (performanceStats.frameCount + 1);
-                performanceStats.frameCount++;
-                
-                // パフォーマンス警告（60FPS以下になった場合）
-                if (performanceStats.frameCount > 10 && performanceStats.avgFrameTime > 16.67) {
-                    console.warn(`パフォーマンス低下を検出: 平均フレーム時間 ${performanceStats.avgFrameTime.toFixed(2)}ms`);
-                }
-            }
-            
-            performanceStats.lastFrameTime = now;
-        }
-
-        // 大きなマップでのタイルサイズ自動調整（240x240対応）
-        function getOptimalTileSize() {
-            const totalCells = mapWidth * mapHeight;
-            const currentTileSize = parseInt(document.getElementById('tile_size').value);
-            
-            // 超大規模マップ用の最適化（240x240 = 57,600セル）
-            if (totalCells > 50000 && currentTileSize > 6) {
-                return 6;  // 240x240での最適サイズ
-            } else if (totalCells > 30000 && currentTileSize > 8) {
-                return 8;  // 200x150程度
-            } else if (totalCells > 20000 && currentTileSize > 10) {
-                return 10; // 150x150程度
-            } else if (totalCells > 10000 && currentTileSize > 12) {
-                return 12; // 100x100程度
-            } else if (totalCells > 5000 && currentTileSize > 16) {
-                return 16; // 80x80程度
-            }
-            
-            return currentTileSize;
-        }
-
-        // タイルサイズの変更（最適化版）
-        function updateTileSize() {
-            const newSize = parseInt(document.getElementById('tile_size').value);
-            if (newSize > 0) {
-                gridSize = newSize;
-                
-                // 大きなマップの場合は警告を表示
-                const totalCells = mapWidth * mapHeight;
-                
-                drawGrid();
-            }
-        }
-
-        let mapWidth = parseInt(document.getElementById('vault-width').value) || 14;
-        let mapHeight = parseInt(document.getElementById('vault-height').value) || 14;
-        let mapName = document.getElementById('vault-name').value || 'テストマップ';
-        let mapID = parseInt(document.getElementById('vault-id').value) || 0;
-        let mapType = parseInt(document.getElementById('vault-type').value) || 18;
-
-        // 効率的なグリッド更新を判定する関数
-        function smartGridUpdate() {
-            // マップサイズが変更された場合のみ完全再描画
-            const currentWidth = parseInt(document.getElementById('vault-width').value);
-            const currentHeight = parseInt(document.getElementById('vault-height').value);
-            
-            if (currentWidth !== mapWidth || currentHeight !== mapHeight) {
-                drawGrid();
-            } else {
-                // サイズが変わっていない場合は軽量更新のみ
-                scheduleLayerDraw();
-            }
-        }
-
-        document.getElementById('vault-width').onchange = function () {
-            saveState();
-            mapWidth = parseInt(this.value);
-            drawGrid(); // サイズ変更なので完全再描画が必要
-            update_texts(); // 即座にテキスト更新
-        }
-
-        document.getElementById('vault-height').onchange = function () {
-            saveState();
-            mapHeight = parseInt(this.value);
-            drawGrid(); // サイズ変更なので完全再描画が必要
-            update_texts(); // 即座にテキスト更新
-        }
-
-        document.getElementById('vault-id').onchange = function () {
-            mapID = this.value;
-            update_texts(); // 即座にテキスト更新
-        }
-
-        document.getElementById('vault-type').onchange = function () {
-            mapType = this.value;
-            update_texts(); // 即座にテキスト更新
-        }
-
-        document.getElementById('vault-name').onchange = function () {
-            mapName = this.value;
-            update_texts(); // 即座にテキスト更新
-        }
-
-        document.getElementById('vault-id').onchange = function () {
-            mapID = document.getElementById('vault-id').value;
-            update_texts();
-        }
-
-        document.getElementById('vault-type').onchange = function () {
-            mapType = document.getElementById('vault-type').value;
-            update_texts();
-        }
-
-        document.getElementById('vault-name').onchange = function () {
-            mapName = document.getElementById('vault-name').value;
-            update_texts();
-        }
-
-        const MapMaxSize = 300;
-        let grid = Array.from({ length: MapMaxSize }, () => Array(MapMaxSize).fill(" "));
-        let konva_text = Array.from({ length: MapMaxSize }, () => Array(MapMaxSize).fill(null));
-
-        // 大規模マップ用の最適化設定
-        const VIEWPORT_OPTIMIZATION_THRESHOLD = 10000; // 10,000セル以上で最適化を有効
-        const VIEWPORT_BUFFER = 5; // ビューポート外のバッファ領域（セル数）
-        let useViewportOptimization = false;
-        let viewportStartX = 0, viewportStartY = 0, viewportEndX = 0, viewportEndY = 0;
-
-        // オブジェクトプールの実装
-        class ObjectPool {
-            constructor() {
-                this.rectPool = [];
-                this.textPool = [];
-                this.usedRects = new Set();
-                this.usedTexts = new Set();
-            }
-
-            getRectangle() {
-                let rect = this.rectPool.pop();
-                if (!rect) {
-                    rect = new Konva.Rect();
-                }
-                this.usedRects.add(rect);
-                return rect;
-            }
-
-            getText() {
-                let text = this.textPool.pop();
-                if (!text) {
-                    text = new Konva.Text();
-                }
-                this.usedTexts.add(text);
-                return text;
-            }
-
-            recycleAll() {
-                // 使用中のオブジェクトをプールに戻す
-                this.usedRects.forEach(rect => {
-                    rect.remove();
-                    this.rectPool.push(rect);
-                });
-                this.usedTexts.forEach(text => {
-                    text.remove();
-                    this.textPool.push(text);
-                });
-                this.usedRects.clear();
-                this.usedTexts.clear();
-            }
-        }
-
-        let objectPool = new ObjectPool();
-
-        // ビューポート計算関数
-        function calculateViewport() {
-            if (!globalStage) return;
-
-            const stageWidth = globalStage.width();
-            const stageHeight = globalStage.height();
-            const scale = globalStage.scaleX();
-            const pos = globalStage.position();
-
-            // 現在表示されている領域を計算
-            const visibleStartX = Math.max(0, Math.floor(-pos.x / (gridSize * scale)) - VIEWPORT_BUFFER);
-            const visibleStartY = Math.max(0, Math.floor(-pos.y / (gridSize * scale)) - VIEWPORT_BUFFER);
-            const visibleEndX = Math.min(mapWidth - 1, Math.floor((-pos.x + stageWidth) / (gridSize * scale)) + VIEWPORT_BUFFER);
-            const visibleEndY = Math.min(mapHeight - 1, Math.floor((-pos.y + stageHeight) / (gridSize * scale)) + VIEWPORT_BUFFER);
-
-            viewportStartX = visibleStartX;
-            viewportStartY = visibleStartY;
-            viewportEndX = visibleEndX;
-            viewportEndY = visibleEndY;
-        }
-
-        // 高速描画関数（ビューポート最適化版）
-        function drawGridHighPerformance() {
-            const startTime = performance.now();
-            updatePerformanceStats();
-            
-            const totalCells = mapWidth * mapHeight;
-            useViewportOptimization = totalCells > VIEWPORT_OPTIMIZATION_THRESHOLD;
-
-            // 大きなマップの場合は最適化されたタイルサイズを使用
-            const optimalSize = getOptimalTileSize();
-            if (optimalSize !== gridSize) {
-                gridSize = optimalSize;
-                document.getElementById('tile_size').value = optimalSize;
-                const borderStatus = optimalSize <= 14 ? '（枠線非表示）' : '';
-                showToast(`大きなマップのためタイルサイズを${optimalSize}pxに自動調整しました${borderStatus}`, 'info');
-            }
-            
-            // 既存のステージをクリア
-            const tilesContainer = document.getElementById('tiles');
-            tilesContainer.innerHTML = '';
-
-            globalStage = new Konva.Stage({
-                container: 'tiles',
-                width: Math.min(gridSize * mapWidth, window.innerWidth * 0.8),
-                height: Math.min(gridSize * mapHeight, window.innerHeight * 0.7),
-                draggable: useViewportOptimization, // 大きなマップではドラッグ可能
-            });
-
-            globalLayer = new Konva.Layer();
-            
-            // 配列の初期化を最適化
-            konva_text = Array.from({ length: MapMaxSize }, () => Array(MapMaxSize).fill(null));
-            konva_rects = Array.from({ length: MapMaxSize }, () => Array(MapMaxSize).fill(null));
-            
-            globalStage.add(globalLayer);
-
-            // ビューポート最適化の場合
-            if (useViewportOptimization) {
-                calculateViewport();
-                drawViewportCells();
-                
-                // スクロール時の再描画イベント
-                globalStage.on('dragend', () => {
-                    calculateViewport();
-                    drawViewportCells();
-                });
-
-                showToast(`大規模マップモード: ${totalCells}セル (ビューポート最適化有効)`, 'info');
-            } else {
-                // 従来の全描画
-                drawAllCells();
-            }
-
-            const endTime = performance.now();
-            console.log(`グリッド描画時間: ${endTime - startTime}ms (${totalCells}セル)`);
-            
-            // 矩形・円形描画用のステージイベントハンドラー
-            globalStage.on('mouseup', function () {
-                if ((isRectangleMode || isFilledRectangleMode) && isDrawingRectangle) {
-                    isDrawingRectangle = false;
-                    drawRectangle();
-                    clearPreview();
-                } else if ((isCircleMode || isFilledCircleMode) && isDrawingCircle) {
-                    isDrawingCircle = false;
-                    drawCircle();
-                    clearPreview();
-                }
-            });
-        }
-
-        // ビューポート内のセルのみを描画
-        function drawViewportCells() {
-            objectPool.recycleAll();
-            globalLayer.destroyChildren();
-
-            const shapes = [];
-            
-            for (let i = viewportStartX; i <= viewportEndX; i++) {
-                for (let j = viewportStartY; j <= viewportEndY; j++) {
-                    if (i >= mapWidth || j >= mapHeight) continue;
-
-                    const rect = objectPool.getRectangle();
-                    rect.setAttrs({
-                        x: i * gridSize,
-                        y: j * gridSize,
-                        width: gridSize,
-                        height: gridSize,
-                        fill: grid[i][j] === " " ? VOID_TILE_COLOR : NORMAL_TILE_COLOR,
-                        stroke: gridSize <= 14 ? 'transparent' : 'white',
-                        strokeWidth: gridSize <= 14 ? 0 : 1
-                    });
-
-                    // イベントハンドラーを最適化
-                    attachCellEvents(rect, i, j);
-
-                    const text = objectPool.getText();
-                    text.setAttrs({
-                        x: i * gridSize + 1,
-                        y: j * gridSize + 1,
-                        text: grid[i][j],
-                        fontSize: gridSize,
-                        fontFamily: 'Arial',
-                        fontStyle: 'normal',
-                        fontVariant: 'normal',
-                        fill: 'white',
-                        stroke: 'black',
-                        strokeWidth: 0.5,
-                        listening: false,
-                    });
-
-                    konva_rects[i][j] = rect;
-                    konva_text[i][j] = text;
-                    shapes.push(rect, text);
-                }
-            }
-
-            // バッチでシェイプを追加
-            shapes.forEach(shape => globalLayer.add(shape));
-            globalLayer.batchDraw();
-        }
-
-        // 全セルを描画（従来の方法）
-        function drawAllCells() {
-            const shapes = [];
-            
-            for (let i = 0; i < mapWidth; i++) {
-                for (let j = 0; j < mapHeight; j++) {
-                    const rect = new Konva.Rect({
-                        x: i * gridSize,
-                        y: j * gridSize,
-                        width: gridSize,
-                        height: gridSize,
-                        fill: grid[i][j] === " " ? VOID_TILE_COLOR : NORMAL_TILE_COLOR,
-                        stroke: gridSize <= 14 ? 'transparent' : 'white',
-                        strokeWidth: gridSize <= 14 ? 0 : 1
-                    });
-
-                    attachCellEvents(rect, i, j);
-
-                    konva_text[i][j] = new Konva.Text({
-                        x: i * gridSize + 1,
-                        y: j * gridSize + 1,
-                        text: grid[i][j],
-                        fontSize: gridSize,
-                        fontFamily: 'Arial',
-                        fontStyle: 'normal',
-                        fontVariant: 'normal',
-                        fill: 'white',
-                        stroke: 'black',
-                        strokeWidth: 0.5,
-                        listening: false,
-                    });
-
-                    konva_rects[i][j] = rect;
-                    shapes.push(rect, konva_text[i][j]);
-                }
-            }
-
-            // バッチでシェイプを追加
-            shapes.forEach(shape => globalLayer.add(shape));
-            globalLayer.batchDraw();
-        }
-
-        // セルイベントの最適化された添付
-        function attachCellEvents(rect, x, y) {
-            rect.on('mousedown', function () {
-                if (isFloodFillMode) {
-                    const filled = floodFill(x, y, currentTerrain);
-                } else if (isRectangleMode || isFilledRectangleMode) {
-                    if (!isDrawingRectangle) {
-                        isDrawingRectangle = true;
-                        rectangleStartX = x;
-                        rectangleStartY = y;
-                        rectangleEndX = x;
-                        rectangleEndY = y;
-                    }
-                } else if (isCircleMode || isFilledCircleMode) {
-                    if (!isDrawingCircle) {
-                        isDrawingCircle = true;
-                        circleStartX = x;
-                        circleStartY = y;
-                        circleEndX = x;
-                        circleEndY = y;
-                    }
-                } else {
-                    saveState();
-                    updateSingleCell(x, y, currentTerrain);
-                    scheduleLayerDraw();
-                }
-            });
-
-            const gridUpdateHandler = function () {
-                if (isRectangleMode || isFilledRectangleMode) {
-                    if (isDrawingRectangle) {
-                        rectangleEndX = x;
-                        rectangleEndY = y;
-                        drawPreviewRectangle();
-                    }
-                } else if (isCircleMode || isFilledCircleMode) {
-                    if (isDrawingCircle) {
-                        circleEndX = x;
-                        circleEndY = y;
-                        drawPreviewCircle();
-                    }
-                } else {
-                    clearPreview();
-
-                    if (mouseDown && !isFloodFillMode) {
-                        const now = performance.now();
-                        if (now - lastUpdateTime > 16) {
-                            updateSingleCell(x, y, currentTerrain);
-                            scheduleLayerDraw();
-                            lastUpdateTime = now;
-                        }
-                    }
-                }
-            };
-
-            if (touchmode) {
-                rect.on('touchmove', gridUpdateHandler);
-            } else {
-                rect.on('mousemove', gridUpdateHandler);
-            }
-        }
-
-        // drawGrid関数を高速版にリダイレクト
-        function drawGrid() {
-            drawGridHighPerformance();
-        }
-
-        // パフォーマンス管理用の変数
-        let isDrawing = false;
-        let lastUpdateTime = 0;
-        let pendingDrawUpdate = false;
-        let batchUpdateTimer = null;
-
-        // テキスト更新のスケジューリング用変数
-        let pendingTextUpdate = false;
-        let textUpdateTimer = null;
-
-        // 個別セルを更新する最適化された関数（ビューポート対応）
-        function updateSingleCell(x, y, terrain) {
-            if (x < 0 || x >= mapWidth || y < 0 || y >= mapHeight) return;
-            
-            grid[x][y] = terrain;
-            
-            // ビューポート最適化時は範囲外のセルは視覚更新をスキップ
-            if (useViewportOptimization) {
-                const inViewport = x >= viewportStartX && x <= viewportEndX && 
-                                 y >= viewportStartY && y <= viewportEndY;
-                if (!inViewport) {
-                    scheduleTextUpdate();
-                    return; // 視覚的な更新はスキップ
-                }
-            }
-            
-            // Konvaオブジェクトが存在する場合のみ更新
-            if (konva_rects && konva_rects[x] && konva_rects[x][y]) {
-                konva_rects[x][y].fill(terrain === " " ? VOID_TILE_COLOR : NORMAL_TILE_COLOR);
-            }
-            if (konva_text && konva_text[x] && konva_text[x][y]) {
-                konva_text[x][y].text(terrain);
-            }
-            
-            // テキスト更新をスケジュール
-            scheduleTextUpdate();
-        }
-
-        // テキスト更新をスケジュールする関数
-        function scheduleTextUpdate() {
-            // console.log('scheduleTextUpdate() が呼ばれました'); // デバッグ用
-            if (pendingTextUpdate) {
-                // console.log('テキスト更新は既にスケジュール済み');
-                return;
-            }
-            
-            pendingTextUpdate = true;
-            if (textUpdateTimer) clearTimeout(textUpdateTimer);
-            
-            textUpdateTimer = setTimeout(() => {
-                // console.log('スケジュールされたテキスト更新を実行中');
-                update_texts();
-                pendingTextUpdate = false;
-            }, 16); // テキスト更新を高頻度に変更（約60FPS）
-        }
-
-        // バッチ更新を管理する関数
-        function scheduleLayerDraw() {
-            if (pendingDrawUpdate) return;
-            
-            pendingDrawUpdate = true;
-            if (batchUpdateTimer) clearTimeout(batchUpdateTimer);
-            
-            batchUpdateTimer = setTimeout(() => {
-                if (globalLayer) {
-                    globalLayer.batchDraw();
-                }
-                pendingDrawUpdate = false;
-            }, 16); // 約60FPS制限
-        }
-
-        // レクト要素の配列
-        let konva_rects = Array.from({ length: MapMaxSize }, () => Array(MapMaxSize).fill(null));
-
-        // フラッドフィル機能の最適化
-        function floodFill(startX, startY, newTerrain) {
-            const originalTerrain = grid[startX][startY];
-
-            // 同じ地形の場合は何もしない
-            if (originalTerrain === newTerrain) {
-                return false;
-            }
-
-            // 状態を保存
-            saveState();
-
-            // BFS（幅優先探索）を使用してフラッドフィル - バッチ更新で最適化
-            const queue = [[startX, startY]];
-            const visited = Array.from({ length: mapWidth }, () => Array(mapHeight).fill(false));
-            const changedCells = [];
-
-            while (queue.length > 0) {
-                const [x, y] = queue.shift();
-
-                // 範囲外または既に訪問済みの場合はスキップ
-                if (x < 0 || x >= mapWidth || y < 0 || y >= mapHeight || visited[x][y]) {
-                    continue;
-                }
-
-                // 異なる地形の場合はスキップ
-                if (grid[x][y] !== originalTerrain) {
-                    continue;
-                }
-
-                // 地形を変更し、訪問済みにマーク
-                grid[x][y] = newTerrain;
-                visited[x][y] = true;
-                changedCells.push([x, y]);
-
-                // 隣接する4方向を探索キューに追加
-                queue.push([x + 1, y]);
-                queue.push([x - 1, y]);
-                queue.push([x, y + 1]);
-                queue.push([x, y - 1]);
-            }
-
-            // 変更されたセルをバッチ更新
-            changedCells.forEach(([x, y]) => {
-                if (konva_rects && konva_rects[x] && konva_rects[x][y]) {
-                    konva_rects[x][y].fill(newTerrain === " " ? VOID_TILE_COLOR : NORMAL_TILE_COLOR);
-                }
-                if (konva_text && konva_text[x] && konva_text[x][y]) {
-                    konva_text[x][y].text(newTerrain);
-                }
-            });
-
-            // 一度だけ描画更新
-            scheduleLayerDraw();
-            scheduleTextUpdate();
-
-            return true;
-        }
-
-        window.onload = function () {
-            // console.log('ページロード完了 - マップ変数チェック:');
-            // console.log('mapWidth:', mapWidth, 'mapHeight:', mapHeight);
-            // console.log('mapName:', mapName, 'mapID:', mapID, 'mapType:', mapType);
-            
-            loadTerrainDefinitions();
-            drawGrid();
-            update_texts();
-        };
 
         function openDialog() {
             if (terrainDefinitions.length === 0) {
@@ -1855,6 +558,11 @@
                 return;
             }
             updateSymbolDialog();
+            // モンスターデータは大きいので、必要になった時点で一度だけ読み込む
+            if (!monsterLoading) {
+                monsterLoading = loadMonsterDefinitions();
+                monsterLoading.then(() => filterMonsters());
+            }
             // Bootstrapモーダルを表示
             const modal = new bootstrap.Modal(document.getElementById('symbolModal'));
             modal.show();
@@ -1927,13 +635,7 @@
             saveState();
 
             // マップ上の削除対象地形をスペースに置き換え
-            for (let i = 0; i < mapWidth; i++) {
-                for (let j = 0; j < mapHeight; j++) {
-                    if (grid[i][j] === selectedSymbol) {
-                        grid[i][j] = ' ';
-                    }
-                }
-            }
+            replaceTerrain(selectedSymbol, ' ');
 
             // カスタム地形から削除
             delete customTerrains[selectedSymbol];
@@ -1954,14 +656,8 @@
                 gridTypeSelect.value = '.';
             }
 
-            // グリッドを再描画
-            drawGrid();
-
             // 削除ダイアログを更新
             updateDeleteDialog();
-
-            // テキストを更新
-            update_texts();
 
             // モーダルを閉じる
             const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
@@ -1978,23 +674,6 @@
             const modal = bootstrap.Modal.getInstance(document.getElementById('symbolModal'));
             if (modal) {
                 modal.hide();
-            }
-        }
-
-        function addSymbolToSelect(symbol) {
-            let selectBox = document.querySelector('select');
-            let option = document.createElement('option');
-            option.value = symbol;
-            option.text = `${symbol} - 新規地形`;
-            selectBox.add(option);
-        }
-
-        function defineSymbol() {
-            let newSymbol = document.getElementById('symbolInput').value;
-            if (newSymbol.length === 1) {
-                currentTerrain = newSymbol;
-                addSymbolToSelect(newSymbol);
-                closeDialog();
             }
         }
 
@@ -2038,9 +717,6 @@
                     }
 
                     console.log('地形定義データを読み込みました:', terrainDefinitions.length, '件');
-
-                    // モンスターデータも読み込み
-                    loadMonsterDefinitions();
                 })
                 .catch(error => {
                     console.error('地形定義データの読み込みに失敗しました:', error);
@@ -2049,7 +725,7 @@
 
         // MonraceDefinitions.jsoncからモンスターデータを取得
         function loadMonsterDefinitions() {
-            fetch('https://raw.githubusercontent.com/deskull-m/bakabakaband/refs/heads/master/lib/edit/MonraceDefinitions.jsonc')
+            return fetch('https://raw.githubusercontent.com/deskull-m/bakabakaband/refs/heads/master/lib/edit/MonraceDefinitions.jsonc')
                 .then(response => response.text())
                 .then(text => {
                     // JSONCのコメントを除去
@@ -2066,12 +742,12 @@
                     }
 
                     console.log('モンスター定義データを読み込みました:', monsterDefinitions.length, '件');
-                    console.log('サンプルモンスター:', monsterDefinitions[0]); // デバッグ用
                 })
                 .catch(error => {
                     console.error('モンスター定義データの読み込みに失敗しました:', error);
                     // エラーでも地形定義は使用可能にする
                     monsterDefinitions = [];
+                    monsterLoading = null; // 次に開いたときに再試行
                 });
         }
 
@@ -2352,6 +1028,7 @@
             const selectBox = document.getElementById('grid_type');
             const option = document.createElement('option');
             option.value = symbol;
+            option.dataset.custom = 'true';
 
             // 実際の地形と見た目の地形の情報を表示
             const terrainData = customTerrains[symbol];
@@ -2361,7 +1038,7 @@
             const actualName = actualTerrainInfo ? (actualTerrainInfo.japaneName || actualTerrainInfo.englishName || actualTerrainInfo.name) : 'Unknown';
             const visualName = visualTerrainInfo ? (visualTerrainInfo.japaneName || visualTerrainInfo.englishName || visualTerrainInfo.name) : 'Unknown';
 
-            let description = `${actualName}(${actualTerrainInfo.tags.join(', ')}) 見た目: ${visualName}(${visualTerrainInfo.tags.join(', ')})`;
+            let description = `${actualName}(${actualTerrainInfo?.tags?.join(', ') ?? terrainData.actual}) 見た目: ${visualName}(${visualTerrainInfo?.tags?.join(', ') ?? terrainData.visual}`;
 
             if (terrainData.monster) {
                 const monsterInfo = monsterDefinitions.find(m => m.id == terrainData.monster);
@@ -2456,69 +1133,6 @@
             }, 3300);
         }
 
-        function parseTextToGUI() {
-            const text = document.getElementById('v_info').value;
-            const lines = text.split(/\r?\n/);
-            let error = null;
-            try {
-                const nMatch = lines[0].match(/^N:(\d+):(.*)$/);
-                if (!nMatch) throw "N:ブロックの定義が不正です";
-                document.getElementById('vault-id').value = nMatch[1];
-                document.getElementById('vault-name').value = nMatch[2];
-
-                const xMatch = lines[1].match(/^X:(\d+):(\d+):(\d+):(\d+)$/);
-                if (!xMatch) throw "X:ブロックの定義が不正です";
-                document.getElementById('vault-type').value = xMatch[1];
-                document.getElementById('vault-height').value = xMatch[3];
-                document.getElementById('vault-width').value = xMatch[4];
-
-                // F:行を解析
-                customTerrains = {};
-                let dataLineStart = 2;
-                for (let i = 2; i < lines.length; i++) {
-                    const line = lines[i];
-                    if (line.startsWith('F:')) {
-                        const fMatch = line.match(/^F:(\w):(\d+):(\d+)$/);
-                        if (fMatch) {
-                            // F:行から地形定義を復元（シンボルは後で判定）
-                            dataLineStart = i + 1;
-                        } else {
-                            throw `F:ブロック${i}行目が不正です`;
-                        }
-                    } else if (line.startsWith('D:')) {
-                        dataLineStart = i;
-                        break;
-                    }
-                }
-
-                // グリッドデータを解析
-                let gridData = [];
-                for (let j = 0; j < parseInt(xMatch[3]); j++) {
-                    const dLine = lines[dataLineStart + j];
-                    if (!dLine || !dLine.startsWith('D:')) throw `D:ブロック${j}行目が不正です`;
-                    const row = dLine.slice(2);
-                    if (row.length !== parseInt(xMatch[4])) throw `D:ブロック${j}行目の長さが幅と一致しません`;
-                    gridData.push(row.split(''));
-                }
-
-                for (let i = 0; i < gridData[0].length; i++) {
-                    for (let j = 0; j < gridData.length; j++) {
-                        grid[i][j] = gridData[j][i];
-                    }
-                }
-
-                mapID = nMatch[1];
-                mapName = nMatch[2];
-                mapType = xMatch[1];
-                mapHeight = parseInt(xMatch[3]);
-                mapWidth = parseInt(xMatch[4]);
-                drawGrid();
-            } catch (e) {
-                error = e;
-            }
-            showParseError(error);
-        }
-
         function showParseError(msg) {
             let errDiv = document.getElementById('parse-error');
             if (!errDiv) {
@@ -2531,316 +1145,11 @@
             errDiv.style.display = msg ? 'block' : 'none';
         }
 
-        document.getElementById('v_info').addEventListener('input', parseTextToGUI);
-
-        // キーボードショートカットの追加
-        document.addEventListener('keydown', function (e) {
-            // Ctrl+Z または Cmd+Z でアンドゥ
-            if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
-                e.preventDefault();
-                undo();
-            }
-            // Ctrl+Y または Ctrl+Shift+Z または Cmd+Y または Cmd+Shift+Z でリドゥ
-            else if (((e.ctrlKey || e.metaKey) && e.key === 'y') ||
-                ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Z')) {
-                e.preventDefault();
-                redo();
-            }
-            // Fキーでフラッドフィルモード切り替え
-            else if (e.key === 'f' || e.key === 'F') {
-                e.preventDefault();
-                const floodFillMode = document.getElementById('floodFillMode');
-                floodFillMode.checked = true;
-                setDrawingMode();
-            }
-            // Dキーで通常描画モード切り替え
-            else if (e.key === 'd' || e.key === 'D') {
-                e.preventDefault();
-                const normalMode = document.getElementById('normalMode');
-                normalMode.checked = true;
-                setDrawingMode();
-            }
-            // Rキーで矩形描画モード切り替え
-            else if ((e.key === 'r' || e.key === 'R') && !e.shiftKey) {
-                e.preventDefault();
-                const rectangleMode = document.getElementById('rectangleMode');
-                rectangleMode.checked = true;
-                setDrawingMode();
-            }
-            // Shift+Rで塗りつぶし矩形モード切り替え
-            else if ((e.key === 'r' || e.key === 'R') && e.shiftKey) {
-                e.preventDefault();
-                const filledRectangleMode = document.getElementById('filledRectangleMode');
-                filledRectangleMode.checked = true;
-                setDrawingMode();
-            }
-            // Cキーで円形描画モード切り替え
-            else if ((e.key === 'c' || e.key === 'C') && !e.shiftKey) {
-                e.preventDefault();
-                const circleMode = document.getElementById('circleMode');
-                circleMode.checked = true;
-                setDrawingMode();
-            }
-            // Shift+Cで塗りつぶし円形モード切り替え
-            else if ((e.key === 'c' || e.key === 'C') && e.shiftKey) {
-                e.preventDefault();
-                const filledCircleMode = document.getElementById('filledCircleMode');
-                filledCircleMode.checked = true;
-                setDrawingMode();
-            }
-        });
-
-        // 初期状態を保存（ページ読み込み完了後）
-        window.addEventListener('load', function () {
-            // 少し遅延させて初期状態を保存
-            setTimeout(saveState, 100);
-        });
-
+        // 初期表示
+        loadTerrainDefinitions();
+        mapReplaced();
+        update_texts();
     </script>
 </body>
-
-<script type="text/babel">
-    const VERSION = "0.0.2";
-    function App() {
-        return (
-            <div>
-                <pre>*band Vault Editor by Deskull. Ver.{VERSION}</pre>
-            </div>
-        );
-    }
-
-    function SlideUp() {
-        saveState();
-        for (let i = 0; i < mapWidth; i++) {
-            for (let j = 0; j < mapHeight - 1; j++) {
-                grid[i][j] = grid[i][j + 1];
-            }
-        }
-        drawGrid();
-        update_texts();
-    }
-
-    function SlideLeft() {
-        saveState();
-        for (let i = 0; i < mapWidth - 1; i++) {
-            for (let j = 0; j < mapHeight; j++) {
-                grid[i][j] = grid[i + 1][j];
-            }
-        }
-        drawGrid();
-        update_texts();
-    }
-
-    function SlideRight() {
-        saveState();
-        for (let i = mapWidth - 1; i > 0; i--) {
-            for (let j = 0; j < mapHeight; j++) {
-                grid[i][j] = grid[i - 1][j];
-            }
-        }
-        drawGrid();
-        update_texts();
-    }
-
-    function SlideDown() {
-        saveState();
-        for (let i = 0; i < mapWidth; i++) {
-            for (let j = mapHeight - 1; j > 0; j--) {
-                grid[i][j] = grid[i][j - 1];
-            }
-        }
-        drawGrid();
-        update_texts();
-    }
-
-    function SlideKeys() {
-        return (
-            <div className="d-flex flex-wrap gap-1">
-                {/* スライド操作 */}
-                <div className="btn-group" role="group" aria-label="スライド操作">
-                    <button className="btn btn-dark btn-sm" onClick={SlideUp} title="上にスライド">
-                        <i className="bi bi-arrow-up text-primary"></i>
-                    </button>
-                    <button className="btn btn-dark btn-sm" onClick={SlideDown} title="下にスライド">
-                        <i className="bi bi-arrow-down text-primary"></i>
-                    </button>
-                    <button className="btn btn-dark btn-sm" onClick={SlideLeft} title="左にスライド">
-                        <i className="bi bi-arrow-left text-primary"></i>
-                    </button>
-                    <button className="btn btn-dark btn-sm" onClick={SlideRight} title="右にスライド">
-                        <i className="bi bi-arrow-right text-primary"></i>
-                    </button>
-                </div>
-
-                {/* 回転操作 */}
-                <div className="btn-group" role="group" aria-label="回転操作">
-                    <button className="btn btn-dark btn-sm" onClick={RotateLeft} title="左回転">
-                        <i className="bi bi-arrow-counterclockwise text-success"></i>
-                    </button>
-                    <button className="btn btn-dark btn-sm" onClick={RotateRight} title="右回転">
-                        <i className="bi bi-arrow-clockwise text-success"></i>
-                    </button>
-                </div>
-
-                {/* 反転操作 */}
-                <div className="btn-group" role="group" aria-label="反転操作">
-                    <button className="btn btn-dark btn-sm" onClick={ReverseGridLeftRight} title="左右反転">
-                        <i className="bi bi-arrow-left-right text-warning"></i>
-                    </button>
-                    <button className="btn btn-dark btn-sm" onClick={ReverseGridUpDown} title="上下反転">
-                        <i className="bi bi-arrow-down-up text-warning"></i>
-                    </button>
-                </div>
-
-                {/* 外周コーティング */}
-                <button className="btn btn-dark btn-sm" onClick={CoatingOutsideVault} title="外周に%を配置">
-                    <i className="bi bi-percent text-info"></i>
-                </button>
-
-                {/* ミラー操作 */}
-                <div className="btn-group" role="group" aria-label="ミラー操作">
-                    <button className="btn btn-dark btn-sm" onClick={MirrorGridLeftToRight} title="左から右へミラー">
-                        <i className="bi bi-chevron-double-right text-light"></i>
-                    </button>
-                    <button className="btn btn-dark btn-sm" onClick={MirrorGridTopToBottom} title="上から下へミラー">
-                        <i className="bi bi-chevron-double-down text-light"></i>
-                    </button>
-                    <button className="btn btn-dark btn-sm" onClick={MirrorGridDiagonal} title="対角線ミラー">
-                        <i className="bi bi-slash-lg text-light"></i>
-                    </button>
-                </div>
-            </div>
-        );
-    }
-
-    function CoatingOutsideVault() {
-        saveState();
-        for (let i = 0; i < mapWidth; i++) {
-            for (let j = 0; j < mapHeight; j++) {
-                if (grid[i][j] !== " ") {
-                    continue
-                }
-
-                if (i > 0 && grid[i - 1][j] !== " " && grid[i - 1][j] !== "%") {
-                    grid[i][j] = "%";
-                    continue;
-                }
-
-                if (j > 0 && grid[i][j - 1] !== " " && grid[i][j - 1] !== "%") {
-                    grid[i][j] = "%";
-                    continue;
-                }
-
-                if (j < mapHeight - 1 && grid[i][j + 1] !== " " && grid[i][j + 1] !== "%") {
-                    grid[i][j] = "%";
-                    continue;
-                }
-
-                if (i < mapWidth - 1 && grid[i + 1][j] !== " " && grid[i + 1][j] !== "%") {
-                    grid[i][j] = "%";
-                    continue;
-                }
-            }
-        }
-        drawGrid();
-        update_texts();
-    }
-
-    function RotateLeft() {
-        saveState();
-        let newGrid = Array.from({ length: mapHeight }, () => Array(mapWidth).fill(" "));
-        for (let i = 0; i < mapWidth; i++) {
-            for (let j = 0; j < mapHeight; j++) {
-                newGrid[j][mapWidth - i - 1] = grid[i][j];
-            }
-        }
-        grid = newGrid;
-        let tmp = mapWidth;
-        mapWidth = mapHeight;
-        mapHeight = tmp;
-        drawGrid();
-        update_texts();
-    }
-
-    function RotateRight() {
-        saveState();
-        let newGrid = Array.from({ length: mapHeight }, () => Array(mapWidth).fill(" "));
-        for (let i = 0; i < mapWidth; i++) {
-            for (let j = 0; j < mapHeight; j++) {
-                newGrid[mapHeight - j - 1][i] = grid[i][j];
-            }
-        }
-        grid = newGrid;
-        let tmp = mapWidth;
-        mapWidth = mapHeight;
-        mapHeight = tmp;
-        drawGrid();
-        update_texts();
-    }
-
-    function ReverseGridLeftRight() {
-        saveState();
-        let newGrid = Array.from({ length: mapWidth }, () => Array(mapHeight).fill(" "));
-        for (let i = 0; i < mapWidth; i++) {
-            for (let j = 0; j < mapHeight; j++) {
-                newGrid[i][j] = grid[mapWidth - i - 1][j];
-            }
-        }
-        grid = newGrid;
-        drawGrid();
-        update_texts();
-    }
-
-    function ReverseGridUpDown() {
-        saveState();
-        let newGrid = Array.from({ length: mapWidth }, () => Array(mapHeight).fill(" "));
-        for (let i = 0; i < mapWidth; i++) {
-            for (let j = 0; j < mapHeight; j++) {
-                newGrid[i][j] = grid[i][mapHeight - j - 1];
-            }
-        }
-        grid = newGrid;
-        drawGrid();
-        update_texts();
-    }
-
-    function MirrorGridLeftToRight() {
-        saveState();
-        for (let j = 0; j < mapHeight; j++) {
-            for (let i = 0; i < Math.floor(mapWidth / 2); i++) {
-                grid[mapWidth - 1 - i][j] = grid[i][j];
-            }
-        }
-        drawGrid();
-        update_texts();
-    }
-
-    function MirrorGridTopToBottom() {
-        saveState();
-        for (let i = 0; i < mapWidth; i++) {
-            for (let j = 0; j < Math.floor(mapHeight / 2); j++) {
-                grid[i][mapHeight - 1 - j] = grid[i][j];
-            }
-        }
-        drawGrid();
-        update_texts();
-    }
-
-    // 左下から右上への対角線でミラー
-    function MirrorGridDiagonal() {
-        saveState();
-        for (let i = 0; i < Math.min(mapWidth, mapHeight); i++) {
-            for (let j = i + 1; j < Math.min(mapWidth, mapHeight); j++) {
-                grid[j][i] = grid[i][j];
-            }
-        }
-        drawGrid();
-        update_texts();
-    }
-
-    // Rendering the App component to the DOM
-    ReactDOM.createRoot(document.getElementById('version')).render(<App />);
-    ReactDOM.createRoot(document.getElementById('slide_keys')).render(<SlideKeys />);
-</script>
 
 </html>
