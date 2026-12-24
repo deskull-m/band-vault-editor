@@ -51,8 +51,31 @@ canvas {
 #tiles {
     background-color: #151010;
     flex: 1 1 auto;
-    padding: 1rem 3rem;
-    overflow: scroll;
+    overflow: auto;
+}
+
+/* マップ全体の大きさを持ち、スクロール範囲を決める */
+#tiles-space {
+    position: relative;
+}
+
+/* スクロールしても表示範囲に張り付き、見えている部分だけを描画する */
+#tiles-view {
+    position: sticky;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+}
+
+#tiles-view canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+#tiles-overlay {
+    cursor: crosshair;
+    touch-action: none;
 }
 
 #texts {
